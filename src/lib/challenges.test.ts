@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createChallenge, parseStoredChallenges, respondToChallenge, type UserId } from "./challenges.ts";
+import { createChallenge, parseStoredChallenges, respondToChallenge, cancelChallenge, type UserId } from "./challenges.ts";
 
 const invitation = () => createChallenge({ challengerId: "braydon", opponentId: "aviel", note: "  You're on!  " });
 
@@ -11,9 +11,9 @@ test("creating an invitation trims its note and starts pending", () => {
   assert.equal(challenge.respondedAt, null);
 });
 
-test("a person cannot challenge themselves or an unknown identity", () => {
+test("a person cannot challenge themselves or an invalid identity", () => {
   assert.throws(() => createChallenge({ challengerId: "braydon", opponentId: "braydon", note: "" }), /other than yourself/);
-  assert.throws(() => createChallenge({ challengerId: "braydon", opponentId: "stranger" as UserId, note: "" }), /demo circle/);
+  assert.throws(() => createChallenge({ challengerId: "braydon", opponentId: "" as UserId, note: "" }), /friend code/);
 });
 
 test("overlong notes fail validation", () => {
@@ -64,4 +64,30 @@ test("malformed, incompatible, and forged storage data is rejected", () => {
     ].map((change) => JSON.stringify({ version: 1, challenges: [{ ...item, ...change }] })),
   ];
   invalid.forEach((raw) => assert.throws(() => parseStoredChallenges(raw)));
+});
+
+
+test("real account IDs are accepted without hard-coding demo names", () => {
+  assert.equal(createChallenge({ challengerId: "uid-alice", opponentId: "uid-bob", note: "" }).opponentId, "uid-bob");
+});
+
+test("only the sender can cancel a pending invitation", () => {
+  const before = invitation();
+  for (const actor of ["aviel", "stranger", ""]) {
+    assert.throws(() => cancelChallenge(before, actor), /Only the sender/);
+  }
+  const after = cancelChallenge(before, "braydon");
+  assert.equal(before.status, "pending");
+  assert.equal(after.status, "cancelled");
+  assert.ok(after.respondedAt);
+  assert.deepEqual(parseStoredChallenges(JSON.stringify({ version: 1, challenges: [after] })), [after]);
+  assert.throws(() => respondToChallenge(after, "aviel", "accept"), /already been answered/);
+  assert.throws(() => respondToChallenge(after, "aviel", "decline"), /already been answered/);
+  assert.throws(() => cancelChallenge(after, "braydon"), /Only pending/);
+});
+
+test("accepted and declined invitations cannot be cancelled", () => {
+  for (const response of ["accept", "decline"] as const) {
+    assert.throws(() => cancelChallenge(respondToChallenge(invitation(), "aviel", response), "braydon"), /Only pending/);
+  }
 });

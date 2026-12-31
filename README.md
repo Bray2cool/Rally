@@ -1,61 +1,80 @@
 # Rally
 
-A learning-first friends-challenge project. Send a clearly defined challenge, switch demo profiles, and respond to the invitation.
+A friends-challenge app built as a learning-first engineering project. Sign in, exchange friend codes, and send a low-risk challenge. Invitations can be accepted, declined, or cancelled by the correct participant.
 
-**Current status: local prototype, milestone 1.** Braydon and Aviel are simulated profiles, not authenticated accounts. Data lives in this browser's localStorage. There is no server-side authorization, shared database, video upload, AI verification, or rewards system yet. Do not deploy this milestone as a secure multiuser app.
+## What is implemented
+
+- Google sign-in and sign-out through Firebase Authentication.
+- Shared invitations in Firestore, updated live on both accounts and across devices.
+- Sender-only cancellation of pending invitations. Cancelled, accepted, and declined invitations cannot be answered again.
+- Friend codes instead of an email-search directory. Profiles contain only a display name; challenge details are participant-only.
+- Firestore rules that enforce identity, data shape, participant access, immutable invitation details, and permitted status transitions.
+- Transactions for sending and responding, so concurrent accept/cancel requests cannot both succeed.
+- An isolated browser-only demo at `/demo`, including cancellation. Demo data is never migrated into real accounts.
+
+**Video uploads and AI review are the next milestone.** An active challenge currently records acceptance, not verified completion. Rewards, payments, and wagering are not implemented.
 
 ## Run locally
 
-Use Node.js 22.18 or newer.
+Use Node.js **24.12 or newer in the 24.x line** (`nvm use` reads `.nvmrc`).
 
 ```bash
 npm ci
+cp .env.example .env.local
+```
+
+Follow [the Firebase setup guide](docs/FIREBASE_SETUP.md) to fill in `.env.local`, enable Google sign-in, create Firestore, and deploy the included rules. Then:
+
+```bash
 npm run dev
 ```
 
-Open http://localhost:3000. Dependencies are already installed in the original local checkout, so you can start directly with `npm run dev` there. No API keys or cloud accounts are needed for this milestone.
+Open http://localhost:3000. Without configuration, the home page explains setup; `/demo` still works without Firebase. Changes to public Firebase environment variables require restarting development or rebuilding production.
 
-Dependencies are pinned and a lockfile is included. This setup used cached packages because the development environment could not reach the npm registry; these versions are not a claim of being the latest. **The offline lockfile currently includes the native Next.js compiler for macOS ARM only.** Next.js reports missing entries for other platforms during the build; its automatic repair cannot reach the registry here. The build succeeds on this machine. Regenerate the lockfile with network access before using another platform, and review dependency updates before deployment. See `docs/VERIFICATION.md` for the checks and limitations.
+Do not put service-account files, Admin SDK keys, passwords, or tokens in this repository. Browser Firebase config is public app identification, not authorization; the deployed Firestore rules protect the data.
 
-## Try the complete interaction
+## Local emulator development
 
-1. Start as Braydon. Accept Aviel's sample invitation. It becomes active.
-2. Add an optional note and send a new challenge to Aviel.
-3. Notice that Braydon cannot accept his own invitation.
-4. Switch to Aviel with the demo profile control. Accept or decline the invitation.
-5. Switch back to Braydon. The response is visible.
-6. Refresh. Challenge changes remain saved in this browser.
-7. Try the filters and a phone-sized viewport.
+The Firebase CLI included in this project requires Java **25+** for emulators. See the setup guide for emulator-only public configuration using project ID `demo-rally`.
 
-The sidebar's reset button restores the original sample invitation after confirmation. Separate browsers and devices do not share data. Multiple tabs receive storage updates, but simultaneous edits use last-write-wins; this is not database concurrency control. Demo changes are not tamper-resistant.
+```bash
+npm run emulators
+# In another terminal, with emulator-only .env.local values:
+npm run dev
+```
+
+Emulated Google sign-in uses a local account picker and test identities. It does not contact a real Google account. Production still requires Firebase provider/domain setup and a manual two-device smoke check.
 
 ## Verify
 
 ```bash
 npm run check
+npm run test:rules
+npx playwright install chromium
+npm run test:e2e
 ```
 
-This runs ESLint, TypeScript, Node's built-in test runner, and a production build. Node's experimental TypeScript stripping may print an informational warning on Node 23. An online dependency audit was not performed in the restricted environment.
+`check` runs lint, TypeScript, unit tests, and a production build. Rules tests require Java 25+ and start their own Firestore emulator. Browser tests start Auth/Firestore emulators and a separate Next.js server with dummy configuration; stop manually running emulators before executing them. They use no production credentials. GitHub Actions runs all these checks on a normal runner.
 
-## Where to start reading
+See [verification notes](docs/VERIFICATION.md) for checks actually completed and environment limitations.
 
-| File | Responsibility |
-| --- | --- |
-| `AGENTS.md` | Standing instructions for AI agents and the learning workflow |
-| `src/app/page.tsx` | Connects the home URL to the dashboard |
-| `src/components/challenge-dashboard.tsx` | Forms, profile switch, filtering, challenge cards |
-| `src/lib/challenges.ts` | Data types, challenge creation, response rules, stored-data validation |
-| `src/lib/demo-storage.ts` | Browser persistence and React subscriptions |
-| `src/lib/challenges.test.ts` | Domain rules and malformed-data checks |
-| `src/lib/demo-storage.test.ts` | Persistence, subscription, and storage-failure checks |
-| `docs/PROJECT.md` | Scope, decisions, acceptance criteria, roadmap |
-| `docs/LEARNING.md` | Code tour and your first ownership exercise |
-| `docs/VERIFICATION.md` | What was checked and what the sandbox prevented |
+## Code tour
 
-The app uses Next.js App Router, TypeScript, React, Tailwind CSS, and Lucide icons. Most styling is ordinary CSS so the initial visual design is easy to inspect.
+| File                                     | Responsibility                                                      |
+| ---------------------------------------- | ------------------------------------------------------------------- |
+| `AGENTS.md`                              | Engineering and tutoring instructions                               |
+| `src/lib/challenges.ts`                  | Pure invitation types and transition rules                          |
+| `src/lib/firebase/client.ts`             | Public config, browser initialization, guarded emulator connections |
+| `src/lib/firebase/challenges.ts`         | Participant query, validated decoding, transactions                 |
+| `src/components/shared-dashboard.tsx`    | Authentication lifecycle and shared arena UI                        |
+| `src/components/challenge-dashboard.tsx` | Original local demo, including cancellation                         |
+| `firestore.rules`                        | Actual database authorization and schema validation                 |
+| `tests/firestore.rules.test.mjs`         | Database access, forged requests, and concurrency checks            |
+| `tests/invitations.spec.ts`              | Browser flows with isolated emulator accounts                       |
+| `docs/LEARNING.md`                       | Request walkthrough and a small understanding exercise              |
 
-## Next milestone
+## Current boundaries
 
-Real accounts and a shared database: Firebase Authentication plus Firestore. Identity and permission checks must be enforced with Security Rules and verified server-side where a privileged backend is used. Browser checks alone are not security. Video storage and evaluated AI-assisted review follow that milestone.
+Profile display names are visible to any verified signed-in user who knows the exact friend code. Profile listing is denied. There is no persistent friendship graph or blocking system yet. Names in invitations are snapshots taken at creation. Listing all invitations is currently unpaginated and intended for a small prototype; pagination belongs before broader use.
 
-This app is scoped to low-risk challenges and earned badges or points with no cash value. No wagering or payment features are planned.
+A real Firebase project is not bundled or automatically created. Live rules deployment, Google OAuth verification, and production data behavior must be checked in your own project before deployment. Video storage, completion adjudication, moderation, rate limiting/App Check, and a production retention policy are future work.

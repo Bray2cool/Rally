@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Rally — A little friendly competition",
-  description: "A local prototype for sending and accepting challenges with friends.",
+  description: "Private invitations and friendly competition, shared with friends.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

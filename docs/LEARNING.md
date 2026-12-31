@@ -1,54 +1,35 @@
-# Milestone 1: understand the invitation
+# Milestone 2: trusted identity and shared state
 
-## What happens when you click Send?
+## Cancellation in plain language
 
-1. React calls the form's `sendChallenge` handler in `challenge-dashboard.tsx`.
-2. `createChallenge` in `challenges.ts` validates the participants and note, creates an ID and timestamp, and returns a pending challenge.
-3. `saveDemoChallenges` in `demo-storage.ts` serializes the list into localStorage and notifies subscribers.
-4. React's `useSyncExternalStore` sees the new snapshot. The dashboard renders the updated cards and counts.
+`cancelChallenge` returns a new cancelled record only when the actor is the sender and the current status is pending. It leaves the original object unchanged. The demo uses this function directly. The shared implementation uses it inside a transaction, then asks Firestore to update only status and response time.
 
-There is no network request in this milestone. The apparent identity comes from a local control. Later, a real session will provide the identity and the database will enforce permissions.
+`firestore.rules` repeats the important permission boundary. A modified browser that skips `cancelChallenge` still cannot cancel another person's invitation or change an accepted challenge.
 
-## Three ideas to be able to explain
+## Trace a shared invitation
 
-**State:** Data that determines what the app displays. `userId`, the selected filter, and the note are React state. The challenge list is in an external browser-backed store.
+1. Google sign-in gives Firebase a verified identity. The UI writes a minimal profile with only the display name, then mounts the account's arena.
+2. Sending reads the two profiles in a transaction and creates a pending invitation with immutable participants and names. The rules compare the sender to `request.auth.uid`, verify the schema, and require a server creation timestamp.
+3. A participant-constrained `onSnapshot` query delivers the shared change to both accounts.
+4. Answering reads the latest record in a transaction. The domain function checks the intended transition, and the database rules enforce it independently.
+5. If the other person answers at the same time, Firestore retries the transaction against current data. The second response finds a closed invitation and fails.
+6. Signing out unmounts the arena and its subscription. Account changes create a new component instance; another user's cards are not retained in the new account view.
 
-**Transition:** A permitted change from one state to another. Pending can become active or declined. The domain function checks the actor and current state before allowing the transition. It returns a new object, leaving the original unchanged.
+## Files to read first
 
-**Persistence:** Saving data outside a component's temporary memory. localStorage survives a refresh in this browser. A shared database is needed for cross-device data and real multiuser behavior.
+1. `src/lib/challenges.ts`: `cancelChallenge`.
+2. `src/lib/firebase/challenges.ts`: `answerSharedChallenge`.
+3. `firestore.rules`: the challenge update permission.
+4. `tests/firestore.rules.test.mjs`: the concurrent accept/cancel test.
 
-## First understanding check
+## Understanding check
 
-Why would hiding the Accept button from the sender fail to secure a real app if the backend accepted any user ID supplied by the browser?
+Which checks make the interface pleasant, and which checks actually prevent a modified browser from cancelling another user's invitation? Explain what happens if the UI check is deleted.
 
-Try answering in your own words. We will trace the trust boundary together.
+## Ownership exercise
 
-## Your first ownership exercise
+Add a Closed filter that shows declined and cancelled invitations. Write the acceptance criteria first, derive it from existing challenge state, and ensure accepting an invitation while that filter is selected does not make unrelated cards disappear unexpectedly. Keep the shared and demo screens' labels clear. Try it yourself before asking for a full solution.
 
-Add **Cancel invitation** for the sender while a challenge is pending. Before asking an agent to implement it, write the acceptance criteria yourself.
+## Directing an agent
 
-Things to decide:
-
-- What status represents a cancelled invitation?
-- Who can cancel, and at what point?
-- What happens when someone tries to accept a cancelled invitation?
-- How should cancelled invitations appear in the list?
-- How will stored-data validation handle the new status?
-
-Start with tests for the permission boundary and the closed-invitation case. Run them to observe the failure, implement the change, then run `npm run check`. Ask for hints or a walkthrough before a complete solution if you want to practice implementing it yourself.
-
-## Agent task template
-
-```text
-Goal:
-The exact behavior I want:
-Files or context to inspect:
-Constraints and what is outside scope:
-Acceptance criteria:
-How to verify the change:
-
-Read AGENTS.md first. Explain the approach, keep the change bounded,
-and report which checks actually ran and what remains uncertain.
-```
-
-Before merging an agent's changes, be able to explain the behavior, the most important function, one failure case, and the evidence that it works. Ask the agent to walk you through anything you cannot yet explain.
+Give the agent the desired behavior, files to inspect, boundaries, acceptance criteria, and verification commands. Ask it to identify actual test evidence and any unverified assumptions. Review the diff yourself and be able to explain one important function and one failure case before merging.

@@ -1,24 +1,22 @@
-# Verification: initial local milestone
+# Verification: accounts and invitation cancellation
 
-Recorded December 26, 2026. Runtime: Node.js 23.11.0, npm 10.9.2, macOS ARM.
+Recorded December 31, 2026. Local runtime: Node.js 24.24.0 on macOS ARM. The project now specifies Node 24.x; the Firebase CLI emulator toolchain requires Java 25+.
 
-## Passed
+## Local checks
 
-`npm run check` completed with exit code 0:
+- Clean `npm ci`: completed with the regenerated cross-platform lockfile.
+- ESLint, route type generation, TypeScript, and the Node unit suite: passed.
+- Unit runner reports 18 tests, all passed, including sender-only cancellation, closed invitations, real account ID support, runtime validation, and browser-storage recovery.
+- Production build: compiled successfully and generated `/`, `/demo`, and the not-found page. No production Firebase configuration was needed for the build.
+- `npm audit --omit=dev`: reports zero findings after upgrading the inherited runtime dependencies and applying narrowly scoped grpc/source-map overrides. This is an audit result, not a guarantee of security.
+- The full dependency audit still reports development-tool advisories (including the Firebase CLI/ESLint dependency trees). They do not appear in the production-only audit. Do not use the local development server as a production server.
 
-- ESLint: passed.
-- TypeScript: passed.
-- Node test runner: 15 tests reported, all passed. Coverage includes invitation permissions and transitions, immutable responses, invalid runtime data, empty lists, storage corruption, unavailable reads, failed writes, stable snapshots, notifications, unsubscribe behavior, and simulated cross-tab updates.
-- Next.js production build: compiled and generated the home and not-found pages.
+## Sandbox limits and CI
 
-## Remaining environment limitations
+The local Firestore emulator downloaded successfully, but its Java HTTP server was denied a listening socket (`Operation not permitted`). Local Chromium was denied macOS Mach-port registration. Therefore the database-rule and browser suites were not successfully executed locally. GitHub Actions is configured to run both on an Ubuntu runner with Node 24 and Java 25. Check the pull request's latest Actions run for their authoritative result; do not treat a configured suite as a passed suite.
 
-- The npm registry was unreachable from shell commands. Installation used a temporary copy of existing cached packages, with metadata rebuilt from those cached tarballs. This temporary preparation is not an app dependency. No private credentials or service accounts were needed.
-- Only the macOS ARM Next.js compiler was cached for the pinned version. The lockfile lacks optional compiler entries for other platforms. Next.js logged failed automatic lockfile repairs because it could not reach the registry, then completed the build successfully. Cross-platform installation has not been verified. Regenerate the lockfile online before cross-platform use.
-- The sandbox rejected listening on `127.0.0.1:3000` with `EPERM`. The development server is not running.
-- Headless Chrome could not launch successfully inside the sandbox. Live UI interaction, visual layout, and phone-viewport checks have not been completed. The storage tests simulate browser APIs; they are not browser end-to-end tests.
-- An online dependency audit was not run.
+The browser suite exercises Google sign-in using the local Firebase Auth emulator, isolated account contexts, shared send/cancel/accept/decline behavior, sign-out, refresh persistence, an unrelated account, and a mobile viewport. The rules suite attempts direct forbidden reads/writes and an accept-versus-cancel race. Neither suite uses real Google credentials or a production Firebase project.
 
-## Owner's next check
+## Live project check still required
 
-In your normal terminal, open this checkout and run `npm run dev`. Follow the interaction steps in the README, including refresh and a phone-sized viewport. Record any console errors or unexpected behavior before adding new features.
+The owner has not yet created a Rally Firebase project. Google provider/domain setup, deployed production rules, and a real two-account/two-device smoke check remain outstanding. Follow `docs/FIREBASE_SETUP.md`. No app or cloud rules were deployed by this implementation, and no video submissions were added.

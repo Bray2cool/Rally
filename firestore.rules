@@ -1,0 +1,56 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    function validName(name) {
+      return name is string && name.size() > 0 && name.size() <= 60;
+    }
+    match /profiles/{uid} {
+      // Only the display name is shareable via an exact friend code. Emails and
+      // credentials are never stored here. No searchable profile directory.
+      allow get: if signedIn();
+      allow list: if false;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasAll(['displayName'])
+        && request.resource.data.keys().hasOnly(['displayName'])
+        && validName(request.resource.data.displayName);
+      allow delete: if false;
+    }
+    match /challenges/{id} {
+      function participant() {
+        return signedIn() && request.auth.uid in resource.data.participantIds;
+      }
+      function validCreation() {
+        let d = request.resource.data;
+        return id.matches('^[A-Za-z0-9_-]{1,128}$')
+          && d.keys().hasAll(['templateId', 'challengerId', 'opponentId', 'participantIds', 'challengerName', 'opponentName', 'note', 'status', 'createdAt', 'respondedAt'])
+          && d.keys().hasOnly(['templateId', 'challengerId', 'opponentId', 'participantIds', 'challengerName', 'opponentName', 'note', 'status', 'createdAt', 'respondedAt'])
+          && d.templateId == 'five-cup-tower'
+          && d.challengerId == request.auth.uid
+          && d.opponentId is string && d.opponentId.size() > 0 && d.opponentId.size() <= 128
+          && d.opponentId != d.challengerId
+          && d.participantIds == [d.challengerId, d.opponentId]
+          && validName(d.challengerName) && validName(d.opponentName)
+          && d.challengerName == get(/databases/$(database)/documents/profiles/$(d.challengerId)).data.displayName
+          && d.opponentName == get(/databases/$(database)/documents/profiles/$(d.opponentId)).data.displayName
+          && d.note is string && d.note.size() <= 120
+          && d.status == 'pending'
+          && d.createdAt == request.time && d.respondedAt == null;
+      }
+      allow read: if participant();
+      allow create: if signedIn() && validCreation();
+      allow update: if participant() && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'respondedAt'])
+        && request.resource.data.respondedAt == request.time
+        && ((request.auth.uid == resource.data.challengerId && request.resource.data.status == 'cancelled')
+          || (request.auth.uid == resource.data.opponentId && request.resource.data.status in ['active', 'declined']));
+      allow delete: if false;
+    }
+    // Video/storage access will be designed in the next milestone.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

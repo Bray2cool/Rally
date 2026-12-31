@@ -9,3 +9,8 @@ playwright-report/
 *.tsbuildinfo
 .DS_Store
 *.log
+
+*-debug.log
+*-debug.*.log
+.firebase/
+.runtimeconfig.json
