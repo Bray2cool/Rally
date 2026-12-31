@@ -149,7 +149,7 @@ export default function ChallengeDashboard() {
         </div>
         <div className="demo-explainer">
           <FlaskConical size={16} />
-          <p><strong>You&apos;re trying the first building block.</strong> Profiles are simulated. Challenges save in this browser. Real accounts and video come next.</p>
+          <p><strong>You&apos;re trying the first building block.</strong> Profiles are simulated. Challenges save in this browser. Real accounts are available on the home page.</p>
         </div>
         <div className="message-slot">
           <p role="status" className="success-message">

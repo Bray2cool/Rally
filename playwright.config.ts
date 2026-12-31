@@ -6,7 +6,12 @@ export default defineConfig({
   workers: 1,
   timeout: 90_000,
   expect: { timeout: 15_000 },
-  use: { baseURL: "http://127.0.0.1:3101", trace: "retain-on-failure" },
+  use: {
+    actionTimeout: 15_000,
+    navigationTimeout: 30_000,
+    baseURL: "http://127.0.0.1:3101",
+    trace: "retain-on-failure",
+  },
   webServer: {
     command: "npm run dev -- --hostname 127.0.0.1 --port 3101",
     url: "http://127.0.0.1:3101",

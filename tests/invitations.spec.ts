@@ -7,7 +7,12 @@ async function signIn(page: Page, name: string) {
   const popup = await popupPromise;
   // These IDs are provided by the Firebase Auth emulator's local account picker.
   // This never signs into a real Google account or sends real credentials.
-  await popup.getByRole("button", { name: "Add new account" }).click();
+  const addAccount = popup.getByRole("button", { name: "Add new account" });
+  await expect(addAccount).toBeVisible();
+  // The emulator renders the picker before its inline click handlers are ready.
+  // Wait for this actual document's scripts, rather than clicking inert markup.
+  await popup.waitForLoadState("domcontentloaded");
+  await addAccount.click();
   await popup
     .locator("#email-input")
     .fill(`${name.toLowerCase()}-${Date.now()}@example.test`);
