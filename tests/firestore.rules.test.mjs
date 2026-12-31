@@ -145,6 +145,12 @@ test("creation rejects forged identity, participants, names, statuses, times, an
   );
 });
 
+test("invitation IDs must be safe for the client response path", async () => {
+  for (const id of [" ", "x".repeat(129)]) {
+    await assertFails(setDoc(path(alice, id), payload()));
+  }
+});
+
 test("only the sender can cancel, and cancellation closes the invitation", async () => {
   await setDoc(path(alice), payload());
   const cancel = { status: "cancelled", respondedAt: serverTimestamp() };

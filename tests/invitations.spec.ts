@@ -85,9 +85,9 @@ test("separate real emulator accounts share invitations, cancellation, acceptanc
     await alice
       .getByRole("button", { name: "Send invitation", exact: true })
       .click();
-    await expect(alice.getByRole("alert")).toContainText(
-      "Friend code not found",
-    );
+    await expect(
+      alice.getByRole("alert").filter({ hasText: "Friend code not found" }),
+    ).toBeVisible();
 
     await send("Live cancellation check");
     const cancelledByAlice = alice
