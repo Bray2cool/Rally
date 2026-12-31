@@ -4,8 +4,9 @@ export const PEOPLE = {
   aviel: { name: "Aviel", initials: "AV" },
 } as const;
 
-export type UserId = keyof typeof PEOPLE;
-export type ChallengeStatus = "pending" | "active" | "declined";
+export type DemoUserId = keyof typeof PEOPLE;
+export type UserId = string;
+export type ChallengeStatus = "pending" | "active" | "declined" | "cancelled";
 
 export const CUP_TOWER = {
   id: "five-cup-tower",
@@ -26,7 +27,7 @@ export interface Challenge {
 }
 
 export function isUserId(value: unknown): value is UserId {
-  return typeof value === "string" && Object.hasOwn(PEOPLE, value);
+  return typeof value === "string" && value.length > 0 && value.length <= 128 && !value.includes("/") && value.trim() === value;
 }
 
 export function createChallenge(input: {
@@ -35,7 +36,7 @@ export function createChallenge(input: {
   note: string;
 }): Challenge {
   if (!isUserId(input.challengerId) || !isUserId(input.opponentId)) {
-    throw new Error("Choose someone from your demo circle.");
+    throw new Error("Enter a valid friend code.");
   }
   if (input.challengerId === input.opponentId) {
     throw new Error("Invite a friend other than yourself.");
@@ -47,7 +48,8 @@ export function createChallenge(input: {
   return {
     id: crypto.randomUUID(),
     templateId: CUP_TOWER.id,
-    ...input,
+    challengerId: input.challengerId,
+    opponentId: input.opponentId,
     note: input.note.trim(),
     status: "pending",
     createdAt: new Date().toISOString(),
@@ -77,11 +79,21 @@ export function respondToChallenge(
   };
 }
 
+export function cancelChallenge(challenge: Challenge, actorId: UserId): Challenge {
+  if (!isUserId(actorId) || actorId !== challenge.challengerId) {
+    throw new Error("Only the sender can cancel this invitation.");
+  }
+  if (challenge.status !== "pending") {
+    throw new Error("Only pending invitations can be cancelled.");
+  }
+  return { ...challenge, status: "cancelled", respondedAt: new Date().toISOString() };
+}
+
 function isTimestamp(value: unknown): value is string {
   return typeof value === "string" && Number.isFinite(Date.parse(value));
 }
 
-function isChallenge(value: unknown): value is Challenge {
+export function isChallenge(value: unknown): value is Challenge {
   if (!value || typeof value !== "object") return false;
   const item = value as Record<string, unknown>;
   return (
@@ -90,7 +102,7 @@ function isChallenge(value: unknown): value is Challenge {
     isUserId(item.challengerId) && isUserId(item.opponentId) &&
     item.challengerId !== item.opponentId &&
     typeof item.note === "string" && item.note.length <= 120 &&
-    ["pending", "active", "declined"].includes(item.status as string) &&
+    ["pending", "active", "declined", "cancelled"].includes(item.status as string) &&
     isTimestamp(item.createdAt) &&
     (item.status === "pending" ? item.respondedAt === null : isTimestamp(item.respondedAt))
   );
@@ -104,7 +116,7 @@ export function parseStoredChallenges(raw: string): Challenge[] {
   if (
     envelope.version !== 1 ||
     !Array.isArray(envelope.challenges) ||
-    !envelope.challenges.every(isChallenge) ||
+    !envelope.challenges.every((item) => isChallenge(item) && Object.hasOwn(PEOPLE, item.challengerId) && Object.hasOwn(PEOPLE, item.opponentId)) ||
     new Set(envelope.challenges.map((item) => item.id)).size !== envelope.challenges.length
   ) {
     throw new Error("Invalid demo data.");

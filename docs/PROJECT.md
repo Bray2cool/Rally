@@ -1,50 +1,34 @@
-# Project brief
+# Rally project brief
 
-## Purpose
+Purpose: build practical engineering and AI-agent skills through a friends-challenge app, with a project the owner can explain in an internship interview. Work in small, reviewable milestones and evaluate claims with tests.
 
-Learn to build, direct AI agents, debug, and verify software through a friends-challenge app. The long-term deliverable is a deployed project the owner can explain in an internship interview. The hackathon on the upcoming 15th is a checkpoint; the exact month was not specified and is not a deadline imposed by the code.
+## Current implementation
 
-Working name: **Rally**. Repository folder: `friend-challenges`. Both can change. The initial challenge is a five-cup tower because its criteria can be made explicit and tested with low-risk recordings. It is a proposed starting template, not a validated AI capability.
+- `/`: real Google identities, Firestore-backed challenge invitations, and friend-code sharing.
+- `/demo`: clearly separate simulated profiles with browser storage. These records are never uploaded to real accounts.
+- Fixed, low-risk template: five paper cups in a freestanding tower for three seconds.
+- Pending invitations can be accepted or declined by their recipient, or cancelled by their sender.
+- Active records currently mean accepted, not verified completion.
 
-## Current milestone: local challenge invitations
+| Current state               | Action                            | Actor     | Result    |
+| --------------------------- | --------------------------------- | --------- | --------- |
+| pending                     | accept                            | recipient | active    |
+| pending                     | decline                           | recipient | declined  |
+| pending                     | cancel                            | sender    | cancelled |
+| pending                     | any other role/action combination | anyone    | rejected  |
+| active, declined, cancelled | any response or cancellation      | anyone    | rejected  |
 
-Acceptance criteria:
+## Architecture decisions
 
-- Two visibly simulated profiles: Braydon and Aviel.
-- A participant can invite the other profile to the five-cup tower challenge with an optional note of up to 120 characters.
-- Every invitation starts pending. Only its recipient can accept or decline it through the domain function.
-- Acceptance makes it active; decline makes it declined. Either response closes the pending invitation.
-- The sender cannot answer their own invitation. An answered invitation cannot be answered again.
-- The UI provides all-challenges, your-turn, and active filters.
-- Changes survive a refresh in the same browser, and other tabs receive storage updates.
-- Invalid stored data does not crash the page. Storage-write failures show an explanation while keeping this tab usable.
-- Responsive layout, keyboard-operable controls, form labels, and visible feedback.
+1. Firebase Authentication establishes identity. There is no real-account profile switcher. Profile documents contain only a shareable display name, not email addresses.
+2. Cloud Firestore Security Rules enforce authorization and data shape. Client-side domain functions provide readable checks and feedback but do not establish trust.
+3. The participant-constrained live query matches the rules. Firestore rules are not data filters.
+4. Creation and response use transactions. Server timestamps establish record times, and simultaneous accept/cancel attempts resolve to one transition.
+5. Firebase configuration is optional at build time, so setup and the local demo remain usable without credentials. No fallback silently stores real challenges in localStorage.
+6. Node 24.x and Java 25+ match the current testing toolchain. Runtime packages and the formerly offline lockfile were refreshed; targeted transitive overrides address reported grpc/source-map advisories.
 
-Challenge states:
+## Next milestone: private video evidence
 
-| Current state | Action | Actor | New state |
-| --- | --- | --- | --- |
-| pending | accept | recipient | active |
-| pending | decline | recipient | declined |
-| pending | either response | sender or unknown identity | rejected |
-| active or declined | either response | anyone | rejected |
+After two real accounts work in the owner's Firebase project, design storage paths and participant authorization before uploading clips. Define file size, type, duration, retention, retry, and deletion behavior. Keep submissions private and tied to an active challenge. No model should finalize completion before successful, unsuccessful, and ambiguous clips have been evaluated against explicit criteria.
 
-## Decisions
-
-1. **One repository, one Next.js app.** A separate Python service is unnecessary for this milestone. We can add a background worker if video processing later requires it.
-2. **Local demo first.** No paid services or credentials needed to understand the interaction. This trades away genuine multiuser identity, access control, and cross-device persistence. The UI explicitly describes this limitation.
-3. **Domain rules outside the UI.** Rules are testable without rendering components and can be reused behind a server boundary later. Reusing code alone does not make it secure; the server must derive the actor from a verified session.
-4. **Validate persisted data.** TypeScript does not validate runtime JSON. Version and shape checks protect the demo against stale or malformed localStorage.
-5. **No AI claim before evaluation.** Record successful, unsuccessful, and ambiguous clips, label them manually, and measure false accepts, false rejects, review rate, latency, and cost before choosing automatic behavior.
-
-## Roadmap
-
-| Milestone | Observable outcome |
-| --- | --- |
-| 1: invitations | Create, view, accept, decline, and retain local challenges |
-| 2: real identity and persistence | Two real accounts use a shared database; unauthorized access is denied |
-| 3: private video evidence | Participants upload short restricted-access clips with explicit size and retention rules |
-| 4: evaluated AI assistance | One template is reviewed against explicit criteria; unclear clips need human review |
-| 5: delivery | Deployment, user feedback, measured results, and a short reproducible demo |
-
-Future questions include evidence criteria, disputes, deadlines, result finalization, and upload failure recovery. Do not implement these ahead of the agreed milestone.
+Later work: completion disputes, participant blocking, pagination, rate limits/App Check, deployment, and measured model quality. Rewards may be earned badges or points with no cash value. No wagering, payments, or dangerous challenges.

@@ -168,3 +168,38 @@ textarea::placeholder { color: #a4ab94; }
 @media (max-width: 740px) { .sidebar { width: 74px; align-items: center; padding: 26px 10px; } .brand { font-size: 0; margin: 0 0 32px; gap: 0; } .brand-mark { margin: 0; } .nav-caption, .circle-section, .sidebar-bottom, .brand-period { display: none; } .sidebar nav { display: grid; gap: 9px; } .nav-item { padding: 12px; width: 45px; height: 45px; font-size: 0; gap: 0; } .nav-item > svg { flex-shrink: 0; } .nav-arrow { display: none; } .main-content { padding: 26px 22px 0; } .topbar { height: 72px; padding: 0 22px; } .breadcrumb { display: none; } .profile-control { width: 100%; justify-content: space-between; gap: 10px; } .hero { display: block; min-height: auto; padding-bottom: 25px; } h1 { font-size: 43px; } .hero-art { display: none; } .hero-button { margin-top: 19px; } .eyebrow { font-size: 11px; letter-spacing: 1.1px; } .hero p { font-size: 11px; } .stats-strip { padding: 16px 0; } .stat { display: block; text-align: center; padding: 0 10px; } .stat-icon { display: none; } .stat strong { font-size: 22px; } .stat div > span { line-height: 1.4; font-size: 11px; } .right-column { display: block; } .how-card { padding: 23px 7px 6px; } .card-person strong { font-size: 11px; } .challenge-card-body h3 { font-size: 17px; } .card-topline { padding: 16px 14px 0; gap: 7px; } .challenge-card-body { padding: 20px 14px 16px; gap: 13px; } .challenge-illustration { width: 59px; height: 71px; } .challenge-card blockquote { margin-left: 14px; margin-right: 14px; } .card-bottomline { padding: 12px 14px; gap: 9px; } .response-buttons { margin-left: auto; } .card-bottomline > span { font-size: 11px; } .page-footer { align-items: flex-start; font-size: 11px; } .page-footer > span:last-child { font-size: 11px; letter-spacing: .7px; text-align: right; } }
 @media (max-width: 420px) { .sidebar { width: 56px; padding-left: 6px; padding-right: 6px; } .brand-mark { width: 32px; height: 32px; } .nav-item { width: 38px; padding: 10px; } .topbar { padding: 0 14px; } .main-content { padding: 25px 14px 0; } h1 { font-size: 38px; letter-spacing: -2px; } .profile-switch button { padding: 7px 9px; } .demo-indicator { font-size: 11px; letter-spacing: .7px; } .eyebrow { font-size: 11px; letter-spacing: 1px; } .card-topline { align-items: flex-start; flex-wrap: wrap; } .card-person { gap: 7px; } .status-badge { font-size: 11px; padding: 5px 6px; } .challenge-card-body { align-items: flex-start; } .challenge-card-body h3 { font-size: 16px; } .challenge-card-body p { font-size: 11px; } .filter-row { gap: 14px; } .filter { font-size: 11px; } .stats-strip { border-radius: 8px; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } button { transition: none; } }
+
+/* Real account screens share the original arena's visual language. */
+.account-page { max-width: 920px; margin: 0 auto; padding: 42px 24px; }
+.account-page > .brand { margin-bottom: 50px; }
+.account-card { background: #fffefa; border: 1px solid var(--line); border-radius: 18px; padding: clamp(24px, 6vw, 65px); }
+.account-card h1 { font-size: clamp(35px, 6vw, 56px); }
+.account-card p { max-width: 510px; font-size: 15px; line-height: 1.8; color: #657260; margin: 22px 0; }
+.account-card .primary-button { font-size: 14px; padding: 15px 22px; }
+.account-card .account-footnote { display: flex; align-items: center; gap: 9px; font-size: 12px; }
+.shared-shell .main-content { max-width: 1220px; }
+.shared-topbar .brand { margin: 0; }
+.signed-in-name { max-width: 200px; overflow-wrap: anywhere; }
+.live-label { display: inline-flex; gap: 8px; align-items: center; color: #6e8057; font-size: 12px; margin-bottom: 8px; }
+.account-input { width: 100%; border: 1px solid #d6dec7; border-radius: 7px; padding: 12px; font: inherit; font-size: 13px; color: var(--ink); background: #fcfdf7; }
+.shared-shell .template-picker { margin-top: 20px; }
+.shared-shell .composer-intro, .shared-shell .how-card p, .friend-code-card p { font-size: 12px; line-height: 1.8; color: #6e7c62; }
+.shared-shell .field-label { font-size: 10px; }
+.shared-shell textarea, .shared-shell .primary-button, .shared-shell .decline-button { font-size: 13px; }
+.shared-shell .challenge-card-body p, .shared-shell .card-bottomline p, .shared-shell blockquote { font-size: 13px; }
+.shared-shell .card-topline > strong { font-size: 13px; overflow-wrap: anywhere; }
+.shared-shell .challenge-card-body p { max-width: 440px; }
+.friend-code-card { margin-top: 20px; padding: 20px; border: 1px solid var(--line); border-radius: 10px; background: #f6f8ed; }
+.friend-code-card h3 { margin-top: 0; }
+.status-cancelled { color: #777f6b; background: #ecefe4; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+@media (max-width: 740px) {
+  .shared-shell .topbar { gap: 12px; }
+  .shared-topbar .brand { font-size: 28px; flex-shrink: 0; }
+  .shared-topbar .profile-control { width: auto; }
+  .shared-topbar .brand-mark { margin-right: 7px; }
+  .signed-in-name { max-width: 100px; font-size: 12px; }
+  .shared-shell .hero { padding-bottom: 20px; }
+  .live-label { margin-top: 20px; }
+  .shared-shell .card-topline { flex-wrap: wrap; }
+}

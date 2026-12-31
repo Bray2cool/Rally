@@ -8,25 +8,39 @@
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "test": "node --experimental-strip-types --test src/lib/*.test.ts",
-    "check": "npm run lint && npm run typecheck && npm test && npm run build"
+    "check": "npm run lint && npm run typecheck && npm test && npm run build",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-rally \"node --test tests/firestore.rules.test.mjs\"",
+    "emulators": "firebase emulators:start --only auth,firestore --project demo-rally",
+    "test:e2e": "firebase emulators:exec --only auth,firestore --project demo-rally \"playwright test\""
   },
-  "engines": { "node": ">=22.18.0" },
+  "engines": {
+    "node": ">=24.12.0 <25"
+  },
   "dependencies": {
-    "next": "16.1.3",
-    "react": "19.2.3",
-    "react-dom": "19.2.3",
-    "lucide-react": "0.562.0"
+    "firebase": "12.19.0",
+    "lucide-react": "0.562.0",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "5.0.2",
+    "@playwright/test": "1.66.1",
     "@tailwindcss/postcss": "4.1.18",
     "@types/node": "22.14.1",
     "@types/react": "19.2.8",
     "@types/react-dom": "19.2.3",
     "eslint": "9.39.2",
-    "eslint-config-next": "16.1.3",
+    "eslint-config-next": "16.5.3",
+    "firebase-tools": "16.0.1",
+    "prettier": "3.10.3",
     "tailwindcss": "4.1.18",
     "typescript": "5.9.3"
+  },
+  "overrides": {
+    "@grpc/grpc-js": "1.14.7",
+    "source-map-js": "1.3.0"
   }
 }

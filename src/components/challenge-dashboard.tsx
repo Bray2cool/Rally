@@ -3,7 +3,7 @@
 import { useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Check, Clock3, Flag, FlaskConical, Layers3, LayoutGrid, Plus, RotateCcw, Users } from "lucide-react";
-import { CUP_TOWER, PEOPLE, createChallenge, createDemoChallenges, respondToChallenge, type Challenge, type UserId } from "@/lib/challenges";
+import { CUP_TOWER, PEOPLE, createChallenge, createDemoChallenges, respondToChallenge, cancelChallenge, type Challenge, type DemoUserId as UserId } from "@/lib/challenges";
 import { readDemoSnapshot, readServerSnapshot, saveDemoChallenges, subscribeToDemo } from "@/lib/demo-storage";
 type Filter = "all" | "your-turn" | "active";
 export default function ChallengeDashboard() {
@@ -37,15 +37,15 @@ export default function ChallengeDashboard() {
       setError(cause instanceof Error ? cause.message : "The challenge could not be sent.");
     }
   }
-  function respond(id: string, response: "accept" | "decline") {
+  function respond(id: string, response: "accept" | "decline" | "cancel") {
     setError("");
     try {
       const current = readDemoSnapshot().challenges;
       const target = current.find(item => item.id === id);
       if (!target) throw new Error("This invitation could not be found. Refresh and try again.");
-      const updated = respondToChallenge(target, userId, response);
+      const updated = response === "cancel" ? cancelChallenge(target, userId) : respondToChallenge(target, userId, response);
       saveDemoChallenges(current.map(item => item.id === id ? updated : item));
-      setNotice(response === "accept" ? "Challenge accepted. You're both in!" : "Invitation declined.");
+      setNotice(response === "cancel" ? "Invitation cancelled." : response === "accept" ? "Challenge accepted. You're both in!" : "Invitation declined.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The response could not be saved.");
     }
@@ -316,12 +316,12 @@ function ChallengeCard({
 }: {
   challenge: Challenge;
   userId: UserId;
-  onRespond: (id: string, response: "accept" | "decline") => void;
+  onRespond: (id: string, response: "accept" | "decline" | "cancel") => void;
 }) {
   const incoming = challenge.opponentId === userId;
-  const friendId = incoming ? challenge.challengerId : challenge.opponentId;
+  const friendId = (incoming ? challenge.challengerId : challenge.opponentId) as UserId;
   const actionable = incoming && challenge.status === "pending";
-  const statusLabel = challenge.status === "active" ? "Challenge on" : challenge.status === "declined" ? "Declined" : actionable ? "Your move" : "Invite sent";
+  const statusLabel = challenge.status === "cancelled" ? "Cancelled" : challenge.status === "active" ? "Challenge on" : challenge.status === "declined" ? "Declined" : actionable ? "Your move" : "Invite sent";
   return <article className="challenge-card">
     <div className="card-topline">
       <div className="card-person">
@@ -361,8 +361,9 @@ function ChallengeCard({
         <button className="decline-button" onClick={() => onRespond(challenge.id, "decline")}>Decline</button>
         <button className="primary-button accept-button" onClick={() => onRespond(challenge.id, "accept")}>Accept challenge<ArrowRight size={15} /></button>
       </div></> : <p>
-        {challenge.status === "active" ? "You're both in. Video submissions arrive in a later milestone." : challenge.status === "declined" ? "This invitation is closed. A new challenge is always an option." : `Waiting for ${PEOPLE[friendId].name} to accept. Switch demo profiles to respond.`}
+        {challenge.status === "active" ? "You're both in. Video submissions arrive in a later milestone." : (challenge.status === "declined" || challenge.status === "cancelled") ? "This invitation is closed. A new challenge is always an option." : `Waiting for ${PEOPLE[friendId].name} to accept. Switch demo profiles to respond.`}
       </p>}
+      {!incoming && challenge.status === "pending" && <button className="decline-button" onClick={() => onRespond(challenge.id, "cancel")}>Cancel invitation</button>}
     </div>
   </article>;
 }

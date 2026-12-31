@@ -1,5 +1,5 @@
-import ChallengeDashboard from "@/components/challenge-dashboard";
+import SharedDashboard from "@/components/shared-dashboard";
 
 export default function Home() {
-  return <ChallengeDashboard />;
+  return <SharedDashboard />;
 }
